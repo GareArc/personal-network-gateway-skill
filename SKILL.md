@@ -54,6 +54,8 @@ The Mac does not need Tailscale, the NAS is not a Tailscale exit node, no router
 - China-safe DNS: `default-nameserver: [223.5.5.5, 119.29.29.29]`; `nameserver: ["https://1.1.1.1/dns-query#Proxy", "https://8.8.8.8/dns-query#Proxy"]`; `nameserver-policy: {"geosite:cn": ["https://223.5.5.5/dns-query", "https://doh.pub/dns-query"]}`. Direct DoH to 1.1.1.1/8.8.8.8 is blocked inside China.
 - Edit Clash Verge's own profile copy (`~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/<id>.yaml`) after backing it up; the user then refreshes the profile in the app.
 - **Always live-test** the profile with the client's own core (`verge-mihomo -d <tmp> -f <profile>` on a spare port + curl) before telling the owner to enable System Proxy. `mihomo -t` only checks syntax.
+- **Share links / QR codes from 3x-ui** use the host the panel was opened on. Through the SSH tunnel that is `localhost`, so imported nodes time out (seen with Shadowrocket on iOS). Set the inbound's **External Proxy** (share address) to the VPS public IP, or edit the address in the client after import.
+- **Other clients (iOS etc.):** they must support the X25519MLKEM768 key share for Xray ≥ 26.9.8 servers. If a client connects to the right IP but still fails the handshake, check its REALITY/post-quantum support first.
 - Deliver as a local file import first. A subscription URL needs a new public HTTPS port and certificate, so add it only on request.
 
 ## Phase 2: home egress over Tailscale
