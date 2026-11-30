@@ -25,7 +25,7 @@ Design choices:
 | `SKILL.md` | The skill: phases, approval/safety rules, commands, gotchas, acceptance tests, rollback |
 | `scripts/setup-home-egress.sh` | NAS-side installer for Dante (`install` / `status` / `uninstall`) |
 | `templates/tailscale-policy.json` | Tailnet policy with least-privilege grant and policy tests |
-| `templates/clash-profile.example.yaml` | mihomo profile skeleton with both nodes and China-safe DNS |
+| `templates/clash-profile.example.yaml` | mihomo profile: both nodes, Proxy/Final groups for split routing (Rule mode) plus Global mode, China-safe DNS |
 
 ## Use
 Copy this folder into your skills directory (e.g. `~/.claude/skills/personal-network-gateway/`), or read `SKILL.md` as a runbook.

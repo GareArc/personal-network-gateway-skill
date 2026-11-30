@@ -48,9 +48,11 @@ The Mac does not need Tailscale, the NAS is not a Tailscale exit node, no router
   reality-opts: { public-key: <pbk>, short-id: <sid>, support-x25519mlkem768: true }
   ```
   **Gotcha:** Xray ≥ 26.9.8 rejects REALITY ClientHellos without the post-quantum X25519MLKEM768 key share. mihomo omits it unless `support-x25519mlkem768: true`. Without that line, every request fails ("REALITY authentication failed"), so turning on System Proxy cuts off the whole network. Changing the fingerprint does not help.
-- Group `Egress`: `type: select` with `[US-VPS, US-HOME, DIRECT]`. No url-test/fallback.
-- Rules: private/LAN CIDRs DIRECT; `100.64.0.0/10` DIRECT (tailnet); `GEOSITE,cn,DIRECT`; `GEOIP,CN,DIRECT,no-resolve`; `MATCH,Egress`.
-- China-safe DNS: `default-nameserver: [223.5.5.5, 119.29.29.29]`; `nameserver: ["https://1.1.1.1/dns-query#Egress", "https://8.8.8.8/dns-query#Egress"]`; `nameserver-policy: {"geosite:cn": ["https://223.5.5.5/dns-query", "https://doh.pub/dns-query"]}`. Direct DoH to 1.1.1.1/8.8.8.8 is blocked inside China.
+- Groups (manual `select`, no url-test/fallback): `Proxy` = [US-VPS, US-HOME, DIRECT] for blocked/foreign sites; `Final` = [Proxy, DIRECT] for anything unmatched (Proxy in China, DIRECT in the US).
+- Rules: private/LAN CIDRs and `100.64.0.0/10` (tailnet) DIRECT; `GEOSITE,private`, `apple@cn`, `microsoft@cn`, `category-games@cn`, `cn` DIRECT; `GEOSITE,gfw,Proxy`; `GEOSITE,geolocation-!cn,Proxy`; `GEOIP,CN,DIRECT,no-resolve`; `MATCH,Final`.
+- Modes: no separate profiles needed. Clash Verge's built-in **Rule / Global / Direct** switch covers them. Global uses the auto `GLOBAL` selector (point it at US-VPS or US-HOME).
+- China-safe DNS: `default-nameserver: [223.5.5.5, 119.29.29.29]`; `nameserver: ["https://1.1.1.1/dns-query#Proxy", "https://8.8.8.8/dns-query#Proxy"]`; `nameserver-policy: {"geosite:cn": ["https://223.5.5.5/dns-query", "https://doh.pub/dns-query"]}`. Direct DoH to 1.1.1.1/8.8.8.8 is blocked inside China.
+- Edit Clash Verge's own profile copy (`~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/<id>.yaml`) after backing it up; the user then refreshes the profile in the app.
 - **Always live-test** the profile with the client's own core (`verge-mihomo -d <tmp> -f <profile>` on a spare port + curl) before telling the owner to enable System Proxy. `mihomo -t` only checks syntax.
 - Deliver as a local file import first. A subscription URL needs a new public HTTPS port and certificate, so add it only on request.
 
@@ -97,12 +99,14 @@ Verify from the VPS with a temp curl config (`curl -K`, credentials in a file, s
 - Add a second client to the **same** 443 inbound: email `<device>-home`, new UUID, Vision flow. No new public port.
 - Routing rule `{"type":"field","user":["<device>-home"],"outboundTag":"home"}` after the api / geoip:private / bittorrent block rules. No balancer.
 - Back up the template first, restart x-ui, and confirm the generated `/usr/local/x-ui/bin/config.json` contains the outbound, the client and the rule.
-- Add `US-HOME` (same as US-VPS but with the new UUID) to the Clash profile, then live-test both nodes.
+- Add `US-HOME` (same as US-VPS but with the new UUID) to the Clash profile and the `Proxy` group, then live-test both nodes.
 
 ## Acceptance tests
 | ID | Test | Expect |
 |---|---|---|
 | T01/T02 | ifconfig.me via US-VPS / US-HOME | VPS IP / home IP |
+| R1 | Rule mode, Proxy=US-VPS: google / baidu | google via US-VPS (gfw rule), baidu DIRECT |
+| R2 | Global mode, GLOBAL=US-VPS | everything (incl. baidu) via US-VPS |
 | T04 | 50 MB download each | works; US-HOME is capped by home upload |
 | T06 | Mac/LAN → NAS:1080; wrong password; LAN targets via proxy | all refused |
 | T07/T08 | owner: `ssh -t nas 'sudo systemctl stop danted'`, then start | US-HOME fails with no fallback, US-VPS keeps working; recovers with no client change |
