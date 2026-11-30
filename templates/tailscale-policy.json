@@ -1,0 +1,31 @@
+{
+  // Your own devices keep full access to each other (replaces the default "*" source,
+  // which would also give the tagged VPS access to everything).
+  "tagOwners": {
+    "tag:gateway-vps": ["autogroup:admin"]
+  },
+  "hosts": {
+    "nas": "<NAS_TAILSCALE_IPV4>"
+  },
+  "grants": [
+    { "src": ["autogroup:member"], "dst": ["*"],   "ip": ["*"] },
+    // The gateway VPS may reach ONLY the NAS SOCKS port.
+    { "src": ["tag:gateway-vps"],  "dst": ["nas"], "ip": ["tcp:1080"] }
+  ],
+  "ssh": [
+    {
+      "action": "check",
+      "src": ["autogroup:member"],
+      "dst": ["autogroup:self"],
+      "users": ["autogroup:nonroot", "root"]
+    }
+  ],
+  // Saving fails if the VPS could reach anything else.
+  "tests": [
+    {
+      "src": "tag:gateway-vps",
+      "accept": ["nas:1080"],
+      "deny": ["nas:22", "nas:443", "<CLIENT_TAILSCALE_IPV4>:22"]
+    }
+  ]
+}

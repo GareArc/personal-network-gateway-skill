@@ -1,0 +1,5 @@
+secrets*
+*.pass
+*authkey*
+*.env
+clash-gateway.yaml

@@ -1,0 +1,71 @@
+# mihomo / Clash Verge Rev profile skeleton. Fill the <...> values from your 3x-ui inbound.
+# Keep the real file mode 600 and out of git.
+mixed-port: 7890          # Clash Verge Rev overrides this with its own port (7897)
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter: ["*.lan", "*.local"]
+  default-nameserver: [223.5.5.5, 119.29.29.29]
+  nameserver:
+    - "https://1.1.1.1/dns-query#Egress"     # foreign DoH goes through the selected node
+    - "https://8.8.8.8/dns-query#Egress"
+  nameserver-policy:
+    "geosite:cn": ["https://223.5.5.5/dns-query", "https://doh.pub/dns-query"]
+
+proxies:
+  - name: US-VPS
+    type: vless
+    server: <VPS_PUBLIC_IP>
+    port: 443
+    uuid: <UUID_OF_DIRECT_CLIENT>
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: <REALITY_SNI>              # e.g. www.microsoft.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: <REALITY_PUBLIC_KEY>
+      short-id: <REALITY_SHORT_ID>
+      support-x25519mlkem768: true          # REQUIRED for Xray >= 26.9.8 servers
+  - name: US-HOME
+    type: vless
+    server: <VPS_PUBLIC_IP>
+    port: 443
+    uuid: <UUID_OF_HOME_CLIENT>            # the client routed to the "home" outbound
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: <REALITY_SNI>
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: <REALITY_PUBLIC_KEY>
+      short-id: <REALITY_SHORT_ID>
+      support-x25519mlkem768: true
+
+proxy-groups:
+  - name: Egress
+    type: select                           # manual choice; no url-test / fallback
+    proxies: [US-VPS, US-HOME, DIRECT]
+
+rules:
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve   # tailnet
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,Egress
